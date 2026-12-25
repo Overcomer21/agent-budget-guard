@@ -1,0 +1,3 @@
+{"run_id": "fix-login", "model": "small-open-model", "input_tokens": 400000, "output_tokens": 60000}
+{"run_id": "overnight-loop", "model": "large-model", "input_tokens": 900000, "output_tokens": 200000}
+{"run_id": "overnight-loop", "model": "large-model", "input_tokens": 1100000, "output_tokens": 150000}
