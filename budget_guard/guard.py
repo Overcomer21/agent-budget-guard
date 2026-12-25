@@ -8,6 +8,8 @@ from .prices import PriceTable
 
 ALLOW = "allow"
 STOP = "stop"
+WARNING = "warning"
+WARNING_SHARE = Decimal("0.8")  # warn from 80% of the budget until the run must stop
 
 
 @dataclass(frozen=True)
@@ -19,7 +21,7 @@ class Decision:
 
 
 class BudgetGuard:
-    """Keeps the spending of each run. A run stops when it has spent its whole budget."""
+    """Keeps the spending of each run. A run is warned at 80% of its budget and stops when it has spent all of it."""
 
     def __init__(self, prices: PriceTable, budget):
         self.prices = prices
@@ -36,7 +38,12 @@ class BudgetGuard:
 
     def check(self, run_id: str) -> Decision:
         spent = self._spent.get(run_id, Decimal(0))
-        status = STOP if spent >= self.budget else ALLOW
+        if spent >= self.budget:
+            status = STOP
+        elif spent >= self.budget * WARNING_SHARE:
+            status = WARNING
+        else:
+            status = ALLOW
         return Decision(run_id, status, spent, self.budget)
 
     def runs(self) -> list[str]:
