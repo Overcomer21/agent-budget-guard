@@ -1,7 +1,7 @@
 """python -m budget_guard --prices prices.json --budget 5.00 usage.jsonl
 
-Reads one model call per line and prints one line per run. Exit code: 0 = every run is within budget, 1 = at least one
-run must stop, 2 = the input cannot be used.
+Reads one model call per line and prints one line per run: ALLOW, WARNING (at least 80% of the budget spent) or STOP.
+Exit code: 0 = no run must stop (warnings included), 1 = at least one run must stop, 2 = the input cannot be used.
 """
 from __future__ import annotations
 

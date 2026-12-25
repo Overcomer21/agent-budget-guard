@@ -40,6 +40,21 @@ class GuardTests(unittest.TestCase):
     def test_run_stops_exactly_at_the_budget(self):
         self.assertEqual(self.guard.record("r1", "small", 2_000_000, 0).status, "stop")
 
+    def test_run_warns_exactly_at_80_percent(self):
+        d = self.guard.record("r1", "small", 1_600_000, 0)
+        self.assertEqual((d.status, d.spent), ("warning", Decimal("0.8")))
+
+    def test_run_is_allowed_just_below_80_percent(self):
+        d = self.guard.record("r1", "small", 1_599_999, 0)
+        self.assertEqual((d.status, d.spent), ("allow", Decimal("0.7999995")))
+
+    def test_run_warns_just_below_the_budget(self):
+        d = self.guard.record("r1", "small", 1_999_999, 0)
+        self.assertEqual((d.status, d.spent), ("warning", Decimal("0.9999995")))
+
+    def test_run_stops_above_the_budget(self):
+        self.assertEqual(self.guard.record("r1", "small", 3_000_000, 0).status, "stop")
+
     def test_runs_are_counted_separately(self):
         self.guard.record("r1", "small", 2_000_000, 0)
         self.assertEqual(self.guard.check("r2").status, "allow")
@@ -78,6 +93,19 @@ class CommandTests(unittest.TestCase):
     def test_over_budget_gives_exit_code_1(self):
         code, out, _ = self.run_cli([self.call("a", 1_000), self.call("b", 3_000_000)])
         self.assertEqual(code, 1)
+        self.assertIn("STOP    b", out)
+
+    def test_warning_alone_gives_exit_code_0(self):
+        code, out, _ = self.run_cli([self.call("a", 1_000_000), self.call("b", 1_600_000)])
+        self.assertEqual(code, 0)
+        self.assertIn("ALLOW   a  spent $0.5000 of $1.00", out)
+        self.assertIn("WARNING b  spent $0.8000 of $1.00", out)
+        self.assertEqual(len(out.splitlines()), 2)
+
+    def test_warning_and_stop_give_exit_code_1(self):
+        code, out, _ = self.run_cli([self.call("a", 1_999_999), self.call("b", 2_000_000)])
+        self.assertEqual(code, 1)
+        self.assertIn("WARNING a", out)
         self.assertIn("STOP    b", out)
 
     def test_bad_input_gives_exit_code_2_with_the_line(self):

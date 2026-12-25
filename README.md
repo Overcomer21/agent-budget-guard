@@ -9,8 +9,14 @@ ALLOW   fix-login  spent $0.2900 of $5.00
 STOP    overnight-loop  spent $11.2500 of $5.00
 ```
 
-Exit code: `0` every run is within budget, `1` at least one run must stop, `2` the input cannot be used. A model without a
-price is an error, never zero cost.
+Each run gets one status:
+
+- `ALLOW`: the run has spent less than 80% of its budget.
+- `WARNING`: the run has spent at least 80% and less than 100% of its budget. It may continue, but it will stop soon.
+- `STOP`: the run has spent its whole budget or more.
+
+Exit code: `0` no run must stop (a warning alone keeps `0`), `1` at least one run must stop, `2` the input cannot be
+used. A model without a price is an error, never zero cost.
 
 In Python:
 
@@ -19,7 +25,7 @@ from budget_guard import BudgetGuard, PriceTable
 
 guard = BudgetGuard(PriceTable.load("examples/prices.json"), budget="5.00")
 decision = guard.record("run-1", "large-model", input_tokens=900_000, output_tokens=200_000)
-decision.status  # "allow" or "stop"
+decision.status  # "allow", "warning" or "stop"
 ```
 
 Python 3.10 or later, no other packages. The prices in `examples/` are samples, not a real price list.
